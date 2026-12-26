@@ -1,0 +1,5 @@
+<resources>
+    <color name="bg">#FF121318</color>
+    <!-- Launcher icon background: sampled from icon_source/logo.jpg by scripts/make-icon.py -->
+    <color name="ic_bg">#FF090A0F</color>
+</resources>

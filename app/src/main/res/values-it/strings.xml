@@ -1,0 +1,92 @@
+<resources>
+    <!-- Library -->
+    <string name="add_roms">Aggiungi ROM</string>
+    <string name="from_folder">Da cartella</string>
+    <string name="more">Altro</string>
+    <string name="export_saves_zip">Esporta salvataggi (.zip)</string>
+    <string name="import_saves_zip">Importa salvataggi (.zip)</string>
+    <string name="backup_file_name">retrotab-salvataggi.zip</string>
+    <string name="empty_library_title">Nessun gioco %1$s</string>
+    <string name="empty_library_text">Tocca \"Aggiungi ROM\" e scegli i file (%1$s oppure .zip).</string>
+    <string name="hint_3ds">Servono ROM decriptate (.3ds, .cci, .cxi) o homebrew .3dsx. I file .cia non sono supportati.</string>
+
+    <!-- Import results -->
+    <plurals name="import_roms">
+        <item quantity="one">Importata %1$d ROM</item>
+        <item quantity="many">Importate %1$d ROM</item>
+        <item quantity="other">Importate %1$d ROM</item>
+    </plurals>
+    <plurals name="import_saves">
+        <item quantity="one">" e %1$d salvataggio"</item>
+        <item quantity="many">" e %1$d salvataggi"</item>
+        <item quantity="other">" e %1$d salvataggi"</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="one">" (%1$d file ignorato: formato non supportato)"</item>
+        <item quantity="many">" (%1$d file ignorati: formato non supportato)"</item>
+        <item quantity="other">" (%1$d file ignorati: formato non supportato)"</item>
+    </plurals>
+    <plurals name="import_unmatched_saves">
+        <item quantity="one">" · %1$d .sav senza una ROM con lo stesso nome: importalo dal menu del gioco"</item>
+        <item quantity="many">" · %1$d .sav senza una ROM con lo stesso nome: importali dal menu del gioco"</item>
+        <item quantity="other">" · %1$d .sav senza una ROM con lo stesso nome: importali dal menu del gioco"</item>
+    </plurals>
+    <plurals name="import_cia">
+        <item quantity="one">" · %1$d file .cia ignorato: servono ROM 3DS decriptate (.3ds/.cci)"</item>
+        <item quantity="many">" · %1$d file .cia ignorati: servono ROM 3DS decriptate (.3ds/.cci)"</item>
+        <item quantity="other">" · %1$d file .cia ignorati: servono ROM 3DS decriptate (.3ds/.cci)"</item>
+    </plurals>
+    <string name="import_failed">Importazione non riuscita: %1$s</string>
+
+    <!-- Backup -->
+    <string name="backup_exported">Backup esportato: %1$d file</string>
+    <string name="backup_imported">Backup importato: %1$d file</string>
+    <string name="backup_export_failed">Esportazione del backup non riuscita: %1$s</string>
+    <string name="backup_import_failed">Importazione del backup non riuscita: %1$s</string>
+
+    <!-- Game dialogs -->
+    <string name="resume_question">Vuoi riprendere da dove avevi lasciato? Il salvataggio interno del gioco viene caricato in entrambi i casi.</string>
+    <string name="resume">Riprendi</string>
+    <string name="start_over">Avvia da capo</string>
+    <string name="import_save_from_emulator">Importa salvataggio (.sav) da un altro emulatore</string>
+    <string name="export_save">Esporta salvataggio (.sav)</string>
+    <string name="delete_game">Elimina gioco</string>
+    <string name="close">Chiudi</string>
+    <string name="replace_save_title">Sostituire il salvataggio?</string>
+    <string name="replace_save_text">Il salvataggio attuale di %1$s verrà sostituito da quello importato. Ne resta una copia di sicurezza nell\'app.</string>
+    <string name="replace">Sostituisci</string>
+    <string name="cancel">Annulla</string>
+    <string name="delete_title">Eliminare %1$s?</string>
+    <string name="delete_also_saves">Elimina anche salvataggi e stati</string>
+    <string name="delete">Elimina</string>
+    <string name="operation_failed">Operazione non riuscita: %1$s</string>
+    <string name="save_imported">Salvataggio importato (%1$d KB). Avvia il gioco e scegli \"Continua\".</string>
+    <string name="save_exported">Salvataggio esportato (%1$d KB)</string>
+    <string name="err_read_file">impossibile leggere il file</string>
+    <string name="err_write_file">impossibile scrivere il file</string>
+    <string name="err_save_too_large">il file è troppo grande per essere un salvataggio</string>
+    <string name="err_no_save_yet">questo gioco non ha ancora un salvataggio</string>
+
+    <!-- Pause menu -->
+    <string name="paused">In pausa</string>
+    <string name="save_state">Salva stato</string>
+    <string name="load_state">Carica stato</string>
+    <string name="reset_game">Ricomincia (reset)</string>
+    <string name="save_and_exit">Salva ed esci</string>
+    <string name="save_to_slot">Salva in uno slot</string>
+    <string name="load_from_slot">Carica da uno slot</string>
+    <string name="slot_empty">Vuoto</string>
+    <string name="slot_number">Slot %1$d</string>
+
+    <!-- In game -->
+    <string name="experimental_warning">%1$s sperimentale: alcuni giochi possono essere lenti o non partire</string>
+    <string name="err_load_core">Impossibile caricare il core dell\'emulatore</string>
+    <string name="err_load_rom">Impossibile caricare la ROM (file danneggiato o non supportato)</string>
+    <string name="err_gl">Il dispositivo non supporta la grafica richiesta</string>
+    <string name="err_emulator">Errore dell\'emulatore: %1$s</string>
+    <string name="sram_rejected">Salvataggio non compatibile con questo gioco: il file non verrà sovrascritto</string>
+    <string name="state_saved">Stato salvato nello slot %1$d</string>
+    <string name="state_save_failed">Salvataggio non riuscito</string>
+    <string name="state_loaded">Stato %1$d caricato</string>
+    <string name="state_load_failed">Impossibile caricare lo stato %1$d</string>
+</resources>

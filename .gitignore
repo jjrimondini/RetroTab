@@ -1,0 +1,15 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.cxx/
+app/src/main/jniLibs/
+
+# Signing key and passwords: never in the repository
+keystore.properties
+*.jks
+*.keystore
+
+# Personal guide for publishing releases
+docs/RELEASE.md

@@ -1,0 +1,89 @@
+<resources>
+    <string name="app_name" translatable="false">RetroTab</string>
+
+    <!-- Library -->
+    <string name="add_roms">Add ROMs</string>
+    <string name="from_folder">From folder</string>
+    <string name="more">More</string>
+    <string name="export_saves_zip">Export saves (.zip)</string>
+    <string name="import_saves_zip">Import saves (.zip)</string>
+    <string name="backup_file_name">retrotab-saves.zip</string>
+    <string name="empty_library_title">No %1$s games</string>
+    <string name="empty_library_text">Tap \"Add ROMs\" and pick the files (%1$s or .zip).</string>
+    <string name="hint_3ds">Decrypted ROMs (.3ds, .cci, .cxi) or .3dsx homebrew are required. .cia files are not supported.</string>
+
+    <!-- Import results (the parts are joined into a single message) -->
+    <plurals name="import_roms">
+        <item quantity="one">Imported %1$d ROM</item>
+        <item quantity="other">Imported %1$d ROMs</item>
+    </plurals>
+    <plurals name="import_saves">
+        <item quantity="one">" and %1$d save"</item>
+        <item quantity="other">" and %1$d saves"</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="one">" (%1$d file skipped: unsupported format)"</item>
+        <item quantity="other">" (%1$d files skipped: unsupported format)"</item>
+    </plurals>
+    <plurals name="import_unmatched_saves">
+        <item quantity="one">" · %1$d .sav file has no ROM with the same name: import it from the game\'s menu"</item>
+        <item quantity="other">" · %1$d .sav files have no ROM with the same name: import them from the game\'s menu"</item>
+    </plurals>
+    <plurals name="import_cia">
+        <item quantity="one">" · %1$d .cia file skipped: decrypted 3DS ROMs (.3ds/.cci) are required"</item>
+        <item quantity="other">" · %1$d .cia files skipped: decrypted 3DS ROMs (.3ds/.cci) are required"</item>
+    </plurals>
+    <string name="import_failed">Import failed: %1$s</string>
+
+    <!-- Backup -->
+    <string name="backup_exported">Backup exported: %1$d files</string>
+    <string name="backup_imported">Backup imported: %1$d files</string>
+    <string name="backup_export_failed">Backup export failed: %1$s</string>
+    <string name="backup_import_failed">Backup import failed: %1$s</string>
+
+    <!-- Game dialogs -->
+    <string name="resume_question">Do you want to continue where you left off? The game\'s own save is loaded either way.</string>
+    <string name="resume">Resume</string>
+    <string name="start_over">Start over</string>
+    <string name="import_save_from_emulator">Import save (.sav) from another emulator</string>
+    <string name="export_save">Export save (.sav)</string>
+    <string name="delete_game">Delete game</string>
+    <string name="close">Close</string>
+    <string name="replace_save_title">Replace the save?</string>
+    <string name="replace_save_text">The current save of %1$s will be replaced by the imported one. A backup copy is kept in the app.</string>
+    <string name="replace">Replace</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete_title">Delete %1$s?</string>
+    <string name="delete_also_saves">Also delete saves and states</string>
+    <string name="delete">Delete</string>
+    <string name="operation_failed">Operation failed: %1$s</string>
+    <string name="save_imported">Save imported (%1$d KB). Start the game and choose \"Continue\".</string>
+    <string name="save_exported">Save exported (%1$d KB)</string>
+    <string name="err_read_file">the file could not be read</string>
+    <string name="err_write_file">the file could not be written</string>
+    <string name="err_save_too_large">the file is too large to be a save</string>
+    <string name="err_no_save_yet">this game has no save yet</string>
+
+    <!-- Pause menu -->
+    <string name="paused">Paused</string>
+    <string name="save_state">Save state</string>
+    <string name="load_state">Load state</string>
+    <string name="reset_game">Restart (reset)</string>
+    <string name="save_and_exit">Save and exit</string>
+    <string name="save_to_slot">Save to a slot</string>
+    <string name="load_from_slot">Load from a slot</string>
+    <string name="slot_empty">Empty</string>
+    <string name="slot_number">Slot %1$d</string>
+
+    <!-- In game -->
+    <string name="experimental_warning">%1$s support is experimental: some games may run slowly or not start</string>
+    <string name="err_load_core">Could not load the emulator core</string>
+    <string name="err_load_rom">Could not load the ROM (damaged or unsupported file)</string>
+    <string name="err_gl">This device does not support the required graphics</string>
+    <string name="err_emulator">Emulator error: %1$s</string>
+    <string name="sram_rejected">This save is not compatible with this game: the file will not be overwritten</string>
+    <string name="state_saved">State saved to slot %1$d</string>
+    <string name="state_save_failed">Could not save the state</string>
+    <string name="state_loaded">State %1$d loaded</string>
+    <string name="state_load_failed">Could not load state %1$d</string>
+</resources>
