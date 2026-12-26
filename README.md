@@ -17,7 +17,7 @@ A personal GBA / GB / GBC / N64 / DS / 3DS emulator for Android tablets. It need
 
 **With Termux,** after `pkg install gh`, `gh auth login` and `termux-setup-storage`:
 ```bash
-gh release download --repo <owner>/retrotab --pattern '*.apk' -D ~/storage/downloads --clobber
+gh release download --repo jjrimondini/retrotab --pattern '*.apk' -D ~/storage/downloads --clobber
 termux-open ~/storage/downloads/RetroTab-*.apk
 ```
 
