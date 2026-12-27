@@ -2,4 +2,5 @@
 <full-backup-content>
     <include domain="file" path="saves/" />
     <include domain="file" path="core-saves/" />
+    <include domain="file" path="controls/" />
 </full-backup-content>

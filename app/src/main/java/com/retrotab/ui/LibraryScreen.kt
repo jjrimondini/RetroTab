@@ -42,6 +42,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
@@ -70,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.retrotab.R
 import com.retrotab.game.GameActivity
+import com.retrotab.game.PspAssets
 import com.retrotab.game.SaveManager
 import com.retrotab.library.Console
 import com.retrotab.library.ImportResult
@@ -121,6 +123,7 @@ fun LibraryScreen() {
                             if (res.saves > 0) append(part(R.plurals.import_saves, res.saves))
                             if (res.skipped > 0) append(part(R.plurals.import_skipped, res.skipped))
                             if (res.unmatchedSaves > 0) append(part(R.plurals.import_unmatched_saves, res.unmatchedSaves))
+                            if (res.blankSaves > 0) append(part(R.plurals.import_blank_saves, res.blankSaves))
                             if (res.cia > 0) append(part(R.plurals.import_cia, res.cia))
                         }
                     },
@@ -151,18 +154,21 @@ fun LibraryScreen() {
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
         if (uri != null) runBackup(R.string.backup_exported, R.string.backup_export_failed) { SaveManager.exportBackup(context, uri) }
     }
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) runBackup(R.string.backup_imported, R.string.backup_import_failed) { SaveManager.importBackup(context, uri) }
-    }
-
     fun runSaveAction(block: () -> String) {
         scope.launch {
             busy = true
             val r = runCatching { withContext(Dispatchers.IO) { block() } }
             busy = false
             refresh++
-            snackbar.showSnackbar(r.getOrElse { context.getString(R.string.operation_failed, it.message.orEmpty()) })
+            snackbar.showSnackbar(
+                r.getOrElse { context.getString(R.string.operation_failed, it.message.orEmpty()) },
+                duration = SnackbarDuration.Long,
+            )
         }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) runSaveAction { savesImportMessage(context, repo.importSaves(uri)) }
     }
 
     val importSaveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -171,7 +177,7 @@ fun LibraryScreen() {
             if (SaveManager(context, rom).hasSram()) {
                 pendingSaveImport = rom to uri // ask for confirmation before replacing
             } else {
-                runSaveAction { importSave(context, rom, uri) }
+                runSaveAction { importSave(context, repo, rom, uri) }
             }
         }
     }
@@ -181,7 +187,19 @@ fun LibraryScreen() {
     }
 
     fun launch(rom: RomEntry, resume: Boolean) {
-        context.startActivity(GameActivity.intent(context, rom, resume))
+        if (busy) return
+        scope.launch {
+            if (rom.console == Console.PSP) {
+                busy = true
+                val ready = runCatching { withContext(Dispatchers.IO) { PspAssets.ensure(context) } }
+                busy = false
+                ready.onFailure {
+                    snackbar.showSnackbar(context.getString(R.string.operation_failed, it.message.orEmpty()))
+                    return@launch
+                }
+            }
+            context.startActivity(GameActivity.intent(context, rom, resume))
+        }
     }
 
     Scaffold(
@@ -213,7 +231,7 @@ fun LibraryScreen() {
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.import_saves_zip)) },
-                                    onClick = { menuExpanded = false; importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
+                                    onClick = { menuExpanded = false; importLauncher.launch(arrayOf("*/*")) },
                                 )
                             }
                         }
@@ -268,11 +286,11 @@ fun LibraryScreen() {
             title = { Text(rom.title) },
             text = {
                 Column {
-                    TextButton(onClick = {
+                    if (rom.console.batterySave) TextButton(onClick = {
                         optionsFor = null; saveTarget = rom
                         importSaveLauncher.launch(arrayOf("*/*"))
                     }) { Text(stringResource(R.string.import_save_from_emulator)) }
-                    TextButton(enabled = hasSave, onClick = {
+                    if (rom.console.batterySave) TextButton(enabled = hasSave, onClick = {
                         optionsFor = null; saveTarget = rom
                         exportSaveLauncher.launch("${rom.id}.sav")
                     }) { Text(stringResource(R.string.export_save)) }
@@ -295,7 +313,7 @@ fun LibraryScreen() {
             confirmButton = {
                 TextButton(onClick = {
                     pendingSaveImport = null
-                    runSaveAction { importSave(context, rom, uri) }
+                    runSaveAction { importSave(context, repo, rom, uri) }
                 }) { Text(stringResource(R.string.replace)) }
             },
             dismissButton = { TextButton(onClick = { pendingSaveImport = null }) { Text(stringResource(R.string.cancel)) } },
@@ -310,7 +328,7 @@ fun LibraryScreen() {
             text = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = alsoSaves, onCheckedChange = { alsoSaves = it })
-                    Text(stringResource(R.string.delete_also_saves))
+                    Text(stringResource(if (rom.console.batterySave) R.string.delete_also_saves else R.string.delete_also_states))
                 }
             },
             confirmButton = {
@@ -325,11 +343,22 @@ fun LibraryScreen() {
     }
 }
 
-private fun importSave(context: android.content.Context, rom: RomEntry, uri: Uri): String {
-    val data = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-        ?: error(context.getString(R.string.err_read_file))
-    require(data.size <= 1024 * 1024) { context.getString(R.string.err_save_too_large) }
-    val size = SaveManager(context, rom).importExternalSave(data)
+/** Says what was really imported from the ⋮ menu; fails if there was nothing to import. */
+private fun savesImportMessage(context: android.content.Context, res: ImportResult): String {
+    fun part(id: Int, n: Int) = context.resources.getQuantityString(id, n, n)
+    val message = buildString {
+        if (res.restored > 0) append(" · ").append(context.getString(R.string.backup_imported, res.restored))
+        if (res.saves > 0) append(" · ").append(part(R.plurals.saves_imported, res.saves))
+        if (res.unmatchedSaves > 0) append(part(R.plurals.import_unmatched_saves, res.unmatchedSaves))
+        if (res.blankSaves > 0) append(part(R.plurals.import_blank_saves, res.blankSaves))
+        if (res.skipped > 0) append(" · ").append(context.getString(R.string.err_save_too_large))
+    }
+    check(message.isNotEmpty()) { context.getString(R.string.err_no_save_in_zip) }
+    return message.removePrefix(" · ")
+}
+
+private fun importSave(context: android.content.Context, repo: RomRepository, rom: RomEntry, uri: Uri): String {
+    val size = SaveManager(context, rom).importExternalSave(repo.readSaveFor(rom, uri))
     return context.getString(R.string.save_imported, size / 1024)
 }
 
@@ -404,4 +433,5 @@ private fun consoleColor(console: Console) = when (console) {
     Console.N64 -> Color(0xFF8D2C3D)
     Console.NDS -> Color(0xFF5C6370)
     Console.N3DS -> Color(0xFFB0303A)
+    Console.PSP -> Color(0xFF2C5C8D)
 }

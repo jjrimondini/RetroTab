@@ -20,6 +20,8 @@ enum class Console(
     val touchScreen: Boolean = false,
     /** Support is not reliable yet: the app warns about it when a game starts. */
     val experimental: Boolean = false,
+    /** False if the core writes its own saves in core-saves/, so there is no .sav file to import or export. */
+    val batterySave: Boolean = true,
     /** Note shown in the empty library, for example about the required formats. */
     @StringRes val importHint: Int? = null,
 ) {
@@ -91,6 +93,18 @@ enum class Console(
         touchScreen = true,
         experimental = true,
         importHint = R.string.hint_3ds,
+    ),
+    PSP(
+        label = "PSP",
+        extensions = setOf("iso", "cso", "chd", "pbp"),
+        coreLibrary = "libppsspp_libretro_android.so",
+        needsGles3 = true,
+        variables = listOf(
+            Variable("ppsspp_internal_resolution", "960x544"),
+        ),
+        stateRestoreDelayMs = 200,
+        experimental = true,
+        batterySave = false,
     );
 
     companion object {

@@ -6,7 +6,7 @@
     <string name="from_folder">From folder</string>
     <string name="more">More</string>
     <string name="export_saves_zip">Export saves (.zip)</string>
-    <string name="import_saves_zip">Import saves (.zip)</string>
+    <string name="import_saves_zip">Import backup or saves (.zip, .sav)</string>
     <string name="backup_file_name">retrotab-saves.zip</string>
     <string name="empty_library_title">No %1$s games</string>
     <string name="empty_library_text">Tap \"Add ROMs\" and pick the files (%1$s or .zip).</string>
@@ -26,8 +26,16 @@
         <item quantity="other">" (%1$d files skipped: unsupported format)"</item>
     </plurals>
     <plurals name="import_unmatched_saves">
-        <item quantity="one">" · %1$d .sav file has no ROM with the same name: import it from the game\'s menu"</item>
-        <item quantity="other">" · %1$d .sav files have no ROM with the same name: import them from the game\'s menu"</item>
+        <item quantity="one">" · %1$d .sav file has no ROM with the same name: long-press the game to import it"</item>
+        <item quantity="other">" · %1$d .sav files have no ROM with the same name: long-press the games to import them"</item>
+    </plurals>
+    <plurals name="import_blank_saves">
+        <item quantity="one">" · %1$d .sav file skipped: it contains no saved game"</item>
+        <item quantity="other">" · %1$d .sav files skipped: they contain no saved game"</item>
+    </plurals>
+    <plurals name="saves_imported">
+        <item quantity="one">Imported %1$d save</item>
+        <item quantity="other">Imported %1$d saves</item>
     </plurals>
     <plurals name="import_cia">
         <item quantity="one">" · %1$d .cia file skipped: decrypted 3DS ROMs (.3ds/.cci) are required"</item>
@@ -39,13 +47,12 @@
     <string name="backup_exported">Backup exported: %1$d files</string>
     <string name="backup_imported">Backup imported: %1$d files</string>
     <string name="backup_export_failed">Backup export failed: %1$s</string>
-    <string name="backup_import_failed">Backup import failed: %1$s</string>
 
     <!-- Game dialogs -->
     <string name="resume_question">Do you want to continue where you left off? The game\'s own save is loaded either way.</string>
     <string name="resume">Resume</string>
     <string name="start_over">Start over</string>
-    <string name="import_save_from_emulator">Import save (.sav) from another emulator</string>
+    <string name="import_save_from_emulator">Import save (.sav or .zip) from another emulator</string>
     <string name="export_save">Export save (.sav)</string>
     <string name="delete_game">Delete game</string>
     <string name="close">Close</string>
@@ -62,6 +69,10 @@
     <string name="err_read_file">the file could not be read</string>
     <string name="err_write_file">the file could not be written</string>
     <string name="err_save_too_large">the file is too large to be a save</string>
+    <string name="err_blank_save">the file contains no saved game. Save from the game\'s own menu in the other emulator and try again</string>
+    <string name="err_unsupported_save">the file is neither a save (.sav, .srm, .sa1) nor a .zip</string>
+    <string name="err_no_save_in_zip">the .zip contains no saves (.sav, .srm, .sa1)</string>
+    <string name="err_many_saves_in_zip">the .zip contains several saves and none is named like this game</string>
     <string name="err_no_save_yet">this game has no save yet</string>
 
     <!-- Pause menu -->
@@ -74,6 +85,19 @@
     <string name="load_from_slot">Load from a slot</string>
     <string name="slot_empty">Empty</string>
     <string name="slot_number">Slot %1$d</string>
+
+    <!-- Touch controls -->
+    <string name="controls">Controls</string>
+    <string name="controls_default">Default</string>
+    <string name="controls_slot">Configuration %1$d</string>
+    <string name="controls_edit_hint">Drag a control to move it, tap it to resize it. Matching controls on the two sides move together.</string>
+    <string name="controls_size">Size: %1$d%%</string>
+    <string name="controls_restore">Restore default</string>
+    <string name="controls_saved">Controls saved</string>
+    <string name="edit">Edit</string>
+    <string name="rename">Rename</string>
+    <string name="save">Save</string>
+    <string name="delete_also_states">Also delete save states (the saves made inside the game are kept)</string>
 
     <!-- In game -->
     <string name="experimental_warning">%1$s support is experimental: some games may run slowly or not start</string>

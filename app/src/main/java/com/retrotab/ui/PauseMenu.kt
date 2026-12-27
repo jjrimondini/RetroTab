@@ -27,10 +27,14 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,17 +53,30 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.retrotab.R
+import com.retrotab.game.ControlsStore
 import com.retrotab.game.SaveManager
 import java.text.DateFormat
 import java.util.Date
 
-private enum class MenuPage { MAIN, SAVE, LOAD }
+private enum class MenuPage { MAIN, SAVE, LOAD, CONTROLS }
+
+/** A touch control configuration as shown in the menu. Slot 0 is the built-in one; [name] is null if not renamed. */
+data class ControlSlot(val slot: Int, val name: String?, val exists: Boolean, val active: Boolean)
+
+@Composable
+fun controlSlotName(slot: Int, name: String?): String = when {
+    slot == ControlsStore.DEFAULT_SLOT -> stringResource(R.string.controls_default)
+    else -> name ?: stringResource(R.string.controls_slot, slot)
+}
 
 @Composable
 fun PauseMenu(
     open: Boolean,
+    /** Hides the menu without closing it, so it comes back on the same page. */
+    hidden: Boolean,
     title: String,
     slots: List<SaveManager.SlotInfo>,
     slotVersion: Int,
@@ -68,11 +85,15 @@ fun PauseMenu(
     onLoad: (Int) -> Unit,
     onReset: () -> Unit,
     onExit: () -> Unit,
+    controls: List<ControlSlot>,
+    onUseControls: (Int) -> Unit,
+    onEditControls: (Int) -> Unit,
+    onRenameControls: (Int, String) -> Unit,
 ) {
     var page by remember { mutableStateOf(MenuPage.MAIN) }
     LaunchedEffect(open) { if (open) page = MenuPage.MAIN }
 
-    AnimatedVisibility(visible = open, enter = fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(visible = open && !hidden, enter = fadeIn(), exit = fadeOut()) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -95,18 +116,13 @@ fun PauseMenu(
                             MenuButton(Icons.Default.PlayArrow, stringResource(R.string.resume), onResume)
                             MenuButton(Icons.Default.Save, stringResource(R.string.save_state)) { page = MenuPage.SAVE }
                             MenuButton(Icons.Default.FileDownload, stringResource(R.string.load_state)) { page = MenuPage.LOAD }
+                            MenuButton(Icons.Default.SportsEsports, stringResource(R.string.controls)) { page = MenuPage.CONTROLS }
                             MenuButton(Icons.Default.RestartAlt, stringResource(R.string.reset_game), onReset)
                             MenuButton(Icons.AutoMirrored.Filled.ExitToApp, stringResource(R.string.save_and_exit), onExit)
                         }
                         MenuPage.SAVE, MenuPage.LOAD -> {
                             val saving = page == MenuPage.SAVE
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(onClick = { page = MenuPage.MAIN }) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(stringResource(if (saving) R.string.save_to_slot else R.string.load_from_slot))
-                                }
-                            }
+                            BackButton(stringResource(if (saving) R.string.save_to_slot else R.string.load_from_slot)) { page = MenuPage.MAIN }
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 slots.forEach { info ->
                                     SlotCard(
@@ -118,10 +134,59 @@ fun PauseMenu(
                                 }
                             }
                         }
+                        MenuPage.CONTROLS -> {
+                            BackButton(stringResource(R.string.controls)) { page = MenuPage.MAIN }
+                            controls.forEach { ControlSlotRow(it, onUseControls, onEditControls, onRenameControls) }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BackButton(text: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
+        Spacer(Modifier.width(8.dp))
+        Text(text)
+    }
+}
+
+/** Tap a configuration to use it. The built-in one cannot be edited, an empty slot can only be edited. */
+@Composable
+private fun ControlSlotRow(info: ControlSlot, onUse: (Int) -> Unit, onEdit: (Int) -> Unit, onRename: (Int, String) -> Unit) {
+    var renaming by remember { mutableStateOf(false) }
+    val name = controlSlotName(info.slot, info.name)
+    val custom = info.slot != ControlsStore.DEFAULT_SLOT
+    Row(
+        Modifier.fillMaxWidth().clickable(enabled = info.exists) { onUse(info.slot) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = info.active, enabled = info.exists, onClick = { onUse(info.slot) })
+        Text(name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (!info.exists) Text(stringResource(R.string.slot_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (custom && info.exists) TextButton(onClick = { renaming = true }) { Text(stringResource(R.string.rename)) }
+        if (custom) TextButton(onClick = { onEdit(info.slot) }) { Text(stringResource(R.string.edit)) }
+    }
+
+    if (renaming) {
+        var text by remember { mutableStateOf(name) }
+        AlertDialog(
+            onDismissRequest = { renaming = false },
+            title = { Text(stringResource(R.string.rename)) },
+            text = {
+                OutlinedTextField(text, onValueChange = { text = it.take(ControlsStore.MAX_NAME) }, singleLine = true)
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    renaming = false
+                    if (text != name) onRename(info.slot, text)
+                }) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = { TextButton(onClick = { renaming = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 }
 

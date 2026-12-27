@@ -5,6 +5,7 @@ local.properties
 *.iml
 .cxx/
 app/src/main/jniLibs/
+app/src/main/assets/PPSSPP.zip
 
 # Signing key and passwords: never in the repository
 keystore.properties

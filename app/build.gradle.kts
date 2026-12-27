@@ -21,8 +21,8 @@ android {
         applicationId = "com.retrotab"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
@@ -60,6 +60,7 @@ android {
 kotlin { jvmToolchain(17) }
 
 val coresDir = layout.projectDirectory.dir("src/main/jniLibs/arm64-v8a")
+val pspAssets = layout.projectDirectory.file("src/main/assets/PPSSPP.zip")
 val checkCores by tasks.registering {
     doLast {
         val required = listOf(
@@ -68,11 +69,13 @@ val checkCores by tasks.registering {
             "libmupen64plus_next_gles3_libretro_android.so",
             "libdesmume_libretro_android.so",
             "libcitra_libretro_android.so",
+            "libppsspp_libretro_android.so",
         )
         val missing = required.filterNot { coresDir.file(it).asFile.exists() }
         if (missing.isNotEmpty()) {
             throw GradleException("Missing cores: $missing. Run scripts/fetch-cores.ps1 first")
         }
+        if (!pspAssets.asFile.exists()) throw GradleException("PPSSPP.zip is missing. Run scripts/fetch-cores.ps1 first")
     }
 }
 tasks.named("preBuild") { dependsOn(checkCores) }

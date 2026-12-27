@@ -21,6 +21,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.WindowCompat
@@ -32,14 +33,16 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.retrotab.R
 import com.retrotab.library.Console
 import com.retrotab.library.RomEntry
+import com.retrotab.ui.ControlSlot
+import com.retrotab.ui.ControlsEditor
 import com.retrotab.ui.PauseMenu
 import com.retrotab.ui.RetroTabTheme
+import com.retrotab.ui.controlSlotName
 import com.swordfish.libretrodroid.RetroException
 import com.swordfish.libretrodroid.session.InitialState
 import com.swordfish.libretrodroid.session.LibretroDroidSession
 import com.swordfish.libretrodroid.session.SessionConfig
 import com.swordfish.libretrodroid.session.SessionState
-import com.swordfish.radialgamepad.library.RadialGamePad
 import com.swordfish.radialgamepad.library.event.Event
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -71,7 +74,9 @@ class GameActivity : ComponentActivity() {
     private val session = LibretroDroidSession
     private lateinit var rom: RomEntry
     private lateinit var saves: SaveManager
-    private lateinit var padContainer: FrameLayout
+    private lateinit var controls: ControlsStore
+    private lateinit var padView: PadView
+    private var hasGamepad = false
 
     private var lastSram: ByteArray? = null
     /** True if the core did not accept the save on disk: in that case it is never overwritten. */
@@ -82,12 +87,18 @@ class GameActivity : ComponentActivity() {
     // State observed by the pause menu (Compose).
     private var menuOpen by mutableStateOf(false)
     private var slotVersion by mutableStateOf(0)
+    private var controlsVersion by mutableStateOf(0)
+    /** Control slot being edited, or null. The menu stays open (and the game paused) underneath. */
+    private var editingSlot by mutableStateOf<Int?>(null)
+    private var selectedGroup by mutableStateOf<String?>(null)
+    private var selectedScale by mutableStateOf(1f)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val console = Console.valueOf(intent.getStringExtra(EXTRA_CONSOLE)!!)
         rom = RomEntry(console, File(intent.getStringExtra(EXTRA_ROM)!!))
         saves = SaveManager(this, rom)
+        controls = ControlsStore(this, console)
         val resume = intent.getBooleanExtra(EXTRA_RESUME, false)
 
         enterImmersiveMode()
@@ -97,9 +108,8 @@ class GameActivity : ComponentActivity() {
         root.addView(surface, FrameLayout.LayoutParams(MATCH, MATCH, Gravity.CENTER))
         if (console.touchScreen) attachTouchScreen(surface)
 
-        padContainer = FrameLayout(this)
-        root.addView(padContainer, FrameLayout.LayoutParams(MATCH, MATCH))
         buildTouchPads(console)
+        root.addView(padView, FrameLayout.LayoutParams(MATCH, MATCH))
 
         root.addView(
             ComposeView(this).apply {
@@ -107,6 +117,7 @@ class GameActivity : ComponentActivity() {
                     RetroTabTheme {
                         PauseMenu(
                             open = menuOpen,
+                            hidden = editingSlot != null,
                             title = rom.title,
                             slots = (1..SaveManager.MANUAL_SLOTS).map { saves.slotInfo(it) },
                             slotVersion = slotVersion,
@@ -115,7 +126,24 @@ class GameActivity : ComponentActivity() {
                             onLoad = ::loadFromSlot,
                             onReset = ::resetGame,
                             onExit = ::exitGame,
+                            controls = remember(controlsVersion) { controlSlots() },
+                            onUseControls = ::useControls,
+                            onEditControls = ::editControls,
+                            onRenameControls = { slot, name -> writeControls { controls.rename(slot, name) } },
                         )
+                        editingSlot?.let { slot ->
+                            ControlsEditor(
+                                title = controlSlotName(slot, controls.name(slot)),
+                                scale = selectedScale.takeIf { selectedGroup != null },
+                                onScale = ::resizeSelected,
+                                onSave = ::saveControls,
+                                onCancel = ::stopEditing,
+                                onReset = {
+                                    padView.placements = PadLayouts.defaults(console)
+                                    selectedScale = 1f
+                                },
+                            )
+                        }
                     }
                 }
             },
@@ -124,9 +152,7 @@ class GameActivity : ComponentActivity() {
         setContentView(root)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (menuOpen) closeMenu() else openMenu()
-            }
+            override fun handleOnBackPressed() = toggleMenu()
         })
 
         val coreFile = File(applicationInfo.nativeLibraryDir, console.coreLibrary)
@@ -319,6 +345,15 @@ class GameActivity : ComponentActivity() {
 
     // ---------- Menu ----------
 
+    /** Back gesture or gamepad menu button. */
+    private fun toggleMenu() {
+        when {
+            editingSlot != null -> stopEditing()
+            menuOpen -> closeMenu()
+            else -> openMenu()
+        }
+    }
+
     private fun openMenu() {
         if (menuOpen || exiting) return
         menuOpen = true
@@ -336,22 +371,66 @@ class GameActivity : ComponentActivity() {
     // ---------- Input ----------
 
     private fun buildTouchPads(console: Console) {
-        // With two stacked screens (DS/3DS) the pads are narrower so they do not cover the game.
-        val padFraction = if (console.touchScreen) 0.22f else 0.26f
-        val padSize = (resources.displayMetrics.widthPixels * padFraction).toInt()
-        fun addPad(pad: RadialGamePad, gravity: Int, gravityX: Float) {
-            pad.gravityX = gravityX
-            pad.gravityY = 1f
-            pad.primaryDialMaxSizeDp = 150f
-            padContainer.addView(pad, FrameLayout.LayoutParams(padSize, MATCH, gravity))
+        padView = PadView(this, console, ::handlePadEvent)
+        padView.placements = controls.placements()
+        padView.onSelection = { id ->
+            selectedGroup = id
+            selectedScale = id?.let(padView::scaleOf) ?: 1f
+        }
+        padView.dials.forEach { pad ->
             lifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
                     pad.events().collect { handlePadEvent(it) }
                 }
             }
         }
-        addPad(RadialGamePad(PadLayouts.left(console), 8f, this), Gravity.START or Gravity.BOTTOM, -1f)
-        addPad(RadialGamePad(PadLayouts.right(console), 8f, this), Gravity.END or Gravity.BOTTOM, 1f)
+    }
+
+    // ---------- Touch control configurations ----------
+
+    private fun controlSlots() = (0..ControlsStore.SLOTS).map { slot ->
+        ControlSlot(slot, controls.name(slot), controls.exists(slot), active = slot == controls.active)
+    }
+
+    private fun useControls(slot: Int) {
+        writeControls { controls.select(slot) }
+        padView.placements = controls.placements()
+    }
+
+    /** An empty slot starts from the layout in use. */
+    private fun editControls(slot: Int) {
+        padView.placements = controls.placements(if (controls.exists(slot)) slot else controls.active)
+        padView.editing = true
+        editingSlot = slot
+        updatePadVisibility()
+    }
+
+    private fun saveControls() {
+        val slot = editingSlot ?: return
+        if (writeControls { controls.save(slot, padView.placements) }) toast(getString(R.string.controls_saved))
+        stopEditing()
+    }
+
+    /** Leaves the editor and shows the active configuration: whatever was not saved is lost. */
+    private fun stopEditing() {
+        padView.editing = false
+        padView.placements = controls.placements()
+        editingSlot = null
+        updatePadVisibility()
+    }
+
+    private fun resizeSelected(scale: Float) {
+        val id = selectedGroup ?: return
+        padView.setScale(id, scale)
+        selectedScale = padView.scaleOf(id)
+    }
+
+    /** False if the file could not be written, for example because the storage is full. */
+    private fun writeControls(block: () -> Unit): Boolean {
+        val ok = runCatching(block).onFailure { Log.e(TAG, "Controls not saved", it) }.isSuccess
+        if (!ok) toast(getString(R.string.state_save_failed))
+        controlsVersion++
+        return ok
     }
 
     private fun handlePadEvent(event: Event) {
@@ -398,7 +477,7 @@ class GameActivity : ComponentActivity() {
         val fromGamepad = event.isFromSource(InputDevice.SOURCE_GAMEPAD) || event.isFromSource(InputDevice.SOURCE_JOYSTICK)
         if (!fromGamepad) return false
         if (keyCode == KeyEvent.KEYCODE_BUTTON_MODE || keyCode == KeyEvent.KEYCODE_BACK) {
-            if (event.action == KeyEvent.ACTION_UP) { if (menuOpen) closeMenu() else openMenu() }
+            if (event.action == KeyEvent.ACTION_UP) toggleMenu()
             return true
         }
         if (menuOpen) return false // let the gamepad navigate the menu
@@ -414,15 +493,19 @@ class GameActivity : ComponentActivity() {
         return true
     }
 
+    private fun updatePadVisibility() {
+        padView.visibility = if (hasGamepad && editingSlot == null) View.GONE else View.VISIBLE
+    }
+
     /** Hides the touch controls while a physical gamepad is connected. */
     private fun watchGamepads() {
         val im = getSystemService(INPUT_SERVICE) as InputManager
         fun refresh() {
-            val hasPad = InputDevice.getDeviceIds().any { id ->
+            hasGamepad = InputDevice.getDeviceIds().any { id ->
                 val dev = InputDevice.getDevice(id) ?: return@any false
                 !dev.isVirtual && (dev.sources and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
             }
-            padContainer.visibility = if (hasPad) View.GONE else View.VISIBLE
+            updatePadVisibility()
         }
         val listener = object : InputManager.InputDeviceListener {
             override fun onInputDeviceAdded(deviceId: Int) = refresh()
